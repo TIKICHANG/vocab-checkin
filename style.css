@@ -11,7 +11,7 @@ body.light {
   --bg: #eef3ee; --card: #ffffff; --card2: #f2f7f2; --border: #c9d8cc;
   --text: #17302a; --muted: #5d7568; --accent: #1e4d3f; --accent-text: #ffffff;
   --danger: #c24a32; --highlight: rgba(30, 77, 63, .14);
-  --zh: #9a6a00;   /* 淺色底用深一點的黃（琥珀色），才看得清楚 */
+  --zh: #1a5fb4;   /* 淺色模式：單字的中文意思用藍色 */
 }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); }
