@@ -3,7 +3,7 @@
   --bg: #10231f; --card: #17302a; --card2: #1c3830; --border: #2a4a40;
   --text: #e8f2ec; --muted: #9db8ab; --accent: #cfe8d8; --accent-text: #17302a;
   --danger: #e0654a; --highlight: rgba(207, 232, 216, .22);
-  --zh: #f5d547;   /* 單字的中文意思：黃色 */
+  --zh: #f5d547;   /* 深色模式：單字的中文意思用黃色粗體 */
   --serif: Georgia, "Times New Roman", "Noto Serif TC", serif;
   --sans: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
 }
@@ -11,7 +11,7 @@ body.light {
   --bg: #eef3ee; --card: #ffffff; --card2: #f2f7f2; --border: #c9d8cc;
   --text: #17302a; --muted: #5d7568; --accent: #1e4d3f; --accent-text: #ffffff;
   --danger: #c24a32; --highlight: rgba(30, 77, 63, .14);
-  --zh: #1a5fb4;   /* 淺色模式：單字的中文意思用藍色 */
+  --zh: #0b3a8c;   /* 淺色模式：單字的中文意思用深藍色粗體 */
 }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); }
@@ -180,3 +180,6 @@ body.light .status-tag.known { color: var(--accent); }
 .zh-meaning { color: var(--zh); }
 /* 測驗選項也是中文意思；答對／答錯時改用原本的顏色 */
 .quiz-opt:not(.correct):not(.wrong) { color: var(--zh); }
+/* 中文意思一律粗體：深色模式黃色、淺色模式深藍色 */
+.zh-meaning,
+.quiz-opt:not(.correct):not(.wrong) { font-weight: 700; }
