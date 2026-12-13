@@ -559,6 +559,23 @@ function renderBankCounts() {
 }
 
 /* ---------------- 事件 ---------------- */
+/* 畫面放大／縮小：整頁一起縮放，記在這個瀏覽器（localStorage），下次打開沿用 */
+const ZOOM_KEY = 'vocab-zoom', ZOOM_MIN = 0.7, ZOOM_MAX = 1.6;
+function applyZoom(z) {
+  z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 10) / 10));
+  document.querySelector('main').style.zoom = z === 1 ? '' : String(z);
+  $('zoom-reset').textContent = Math.round(z * 100) + '%';
+  $('zoom-out').disabled = z <= ZOOM_MIN;
+  $('zoom-in').disabled = z >= ZOOM_MAX;
+  try { localStorage.setItem(ZOOM_KEY, String(z)); } catch (e) { /* 無痕模式存不了就算了 */ }
+  return z;
+}
+let zoomLevel = applyZoom(parseFloat((() => {
+  try { return localStorage.getItem(ZOOM_KEY); } catch (e) { return null; } })()) || 1);
+$('zoom-in').addEventListener('click', () => { zoomLevel = applyZoom(zoomLevel + 0.1); });
+$('zoom-out').addEventListener('click', () => { zoomLevel = applyZoom(zoomLevel - 0.1); });
+$('zoom-reset').addEventListener('click', () => { zoomLevel = applyZoom(1); });
+
 $('theme-toggle').addEventListener('click', async () => {
   const mode = S.settings.themeMode === 'light' ? 'dark' : 'light';
   S.settings.themeMode = mode; render();
