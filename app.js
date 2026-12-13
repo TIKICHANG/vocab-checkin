@@ -117,7 +117,7 @@ function bindExample(container, mainWord) {
       }
       if (pill) pill.innerHTML = `<span class="pill"><span class="p-word">${esc(raw)}</span>` +
         `<span class="p-ipa">${esc(info.ipa || '查無音標')}</span>` +
-        `<span>${esc(info.meaning || '查無中文意思')}</span></span>`;
+        `<span class="zh-meaning">${esc(info.meaning || '查無中文意思')}</span></span>`;
     };
     tok.addEventListener('mouseenter', () => {
       clearTimeout(timer); timer = setTimeout(activate, 280);
@@ -238,7 +238,7 @@ function renderCard() {
       <div class="flash-face flash-front">
         <div class="main-word">${esc(w.word)}</div>
         <div class="ipa">${esc(w.ipa || '查無音標')}</div>
-        <p class="front-meaning">${esc(posZh(w.pos))}・${esc(w.meaning || '查無中文意思')}</p>
+        <p class="front-meaning">${esc(posZh(w.pos))}・<span class="zh-meaning">${esc(w.meaning || '查無中文意思')}</span></p>
         <div class="btn-row">
           <button type="button" class="btn ghost" data-act="say-word">🔊 單字發音</button>
         </div>
@@ -247,7 +247,7 @@ function renderCard() {
       <div class="flash-face flash-back">
         <div class="main-word" style="font-size:36px">${esc(w.word)}
           <span class="ipa">${esc(w.ipa || '查無音標')}</span></div>
-        <p class="meaning-line">${esc(posZh(w.pos))}・${esc(w.meaning || '查無中文意思')}</p>
+        <p class="meaning-line">${esc(posZh(w.pos))}・<span class="zh-meaning">${esc(w.meaning || '查無中文意思')}</span></p>
         <div class="example-box">${exampleHTML(w)}</div>
         <div class="btn-row">
           <button type="button" class="btn ghost" data-act="say-word">🔊 單字發音</button>
@@ -361,9 +361,8 @@ function renderQuizQ() {
       else if (x === b) x.classList.add('wrong');
       x.disabled = true;
     });
-    $('quiz-feedback').textContent = correct
-      ? `答對了！${q.word.word} 是「${q.word.meaning}」。`
-      : `答錯了，${q.word.word} 是「${q.word.meaning}」。`;
+    $('quiz-feedback').innerHTML = (correct ? '答對了！' : '答錯了，') +
+      `${esc(q.word.word)} 是「<span class="zh-meaning">${esc(q.word.meaning)}</span>」。`;
     setTimeout(() => { quiz.idx++; renderQuizQ(); }, 1400);
   }));
 }
@@ -396,7 +395,7 @@ function wordRowHTML(w) {
       <span class="w-ipa">${esc(w.ipa || '查無音標')}</span>
       ${w.custom ? '<span class="status-tag custom-tag">自選</span>' : ''}
       <span class="status-tag ${w.status}">${statusLabel(w.status)}</span></div>
-    <div class="w-meta">${esc(posZh(w.pos))}・${esc(w.meaning || '查無中文意思')}・${esc(dateLabel(w.assignedDate))}</div>
+    <div class="w-meta">${esc(posZh(w.pos))}・<span class="zh-meaning">${esc(w.meaning || '查無中文意思')}</span>・${esc(dateLabel(w.assignedDate))}</div>
     <div class="word-detail">
       <div class="example-box">${exampleHTML(w)}</div>
       <div class="btn-row">
@@ -433,8 +432,8 @@ function bindWordRows(container, words) {
         row.classList.add('active');
         big.querySelector('.big-word').textContent = w.word;
         big.querySelector('.big-ipa').textContent = w.ipa || '查無音標';
-        big.querySelector('.big-meaning').textContent =
-          `${w.meaning || '查無中文意思'}（${posZh(w.pos)}）`;
+        big.querySelector('.big-meaning').innerHTML =
+          `<span class="zh-meaning">${esc(w.meaning || '查無中文意思')}</span>（${esc(posZh(w.pos))}）`;
         const r = row.getBoundingClientRect();
         big.style.display = 'block';
         big.style.left = Math.max(8, Math.min(r.left, innerWidth - big.offsetWidth - 8)) + 'px';
