@@ -127,6 +127,20 @@ function bindExample(container, mainWord) {
   });
 }
 
+/* 「加入自選」按鈕：已在自選就顯示已加入 */
+function customBtnHTML(w, small) {
+  const cls = 'btn ghost' + (small ? ' small' : '') + ' add-custom-btn';
+  return w.custom
+    ? `<button type="button" class="${cls}" disabled>✓ 已在自選</button>`
+    : `<button type="button" class="${cls}" data-act="add-custom">＋ 加入自選</button>`;
+}
+async function addToCustom(w) {
+  const r = await api('/api/wordbook/add', {word: w.word});
+  const keep = cardIdx;
+  S = r.state; cardIdx = keep; render();
+  return r.message;
+}
+
 /* ---------------- 渲染 ---------------- */
 function render() {
   document.body.classList.toggle('light', S.settings.themeMode === 'light');
@@ -241,6 +255,7 @@ function renderCard() {
         <p class="front-meaning">${esc(posZh(w.pos))}・<span class="zh-meaning">${esc(w.meaning || '查無中文意思')}</span></p>
         <div class="btn-row">
           <button type="button" class="btn ghost" data-act="say-word">🔊 單字發音</button>
+          ${customBtnHTML(w)}
         </div>
         <p class="note">點卡片翻面看例句</p>
       </div>
@@ -252,6 +267,7 @@ function renderCard() {
         <div class="btn-row">
           <button type="button" class="btn ghost" data-act="say-word">🔊 單字發音</button>
           <button type="button" class="btn ghost" data-act="say-example">🔊 例句發音</button>
+          ${customBtnHTML(w)}
         </div>
       </div>
     </div>
@@ -278,7 +294,10 @@ function renderCard() {
     const act = b.dataset.act;
     if (act === 'say-word') speak(w.word);
     else if (act === 'say-example') speak(w.example);
-    else {
+    else if (act === 'add-custom') {
+      try { $('checkin-msg').textContent = await addToCustom(w); }
+      catch (err) { alert(err.message); }
+    } else {
       try {
         const oldIdx = cardIdx;
         S = await api('/api/word-status', {id: w.id, status: act});
@@ -393,7 +412,7 @@ function wordRowHTML(w) {
   return `<div class="word-row" data-id="${w.id}">
     <div class="w-line"><span class="w-word">${esc(w.word)}</span>
       <span class="w-ipa">${esc(w.ipa || '查無音標')}</span>
-      ${w.custom ? '<span class="status-tag custom-tag">自選</span>' : ''}
+      ${w.custom ? '<span class="status-tag custom-tag">自選</span>' : customBtnHTML(w, true)}
       <span class="status-tag ${w.status}">${statusLabel(w.status)}</span></div>
     <div class="w-meta">${esc(posZh(w.pos))}・<span class="zh-meaning">${esc(w.meaning || '查無中文意思')}</span>・${esc(dateLabel(w.assignedDate))}</div>
     <div class="word-detail">
@@ -455,6 +474,7 @@ function bindWordRows(container, words) {
       try {
         const box = row.querySelector('.edit-box');
         if (act === 'say-example') speak(w.example);
+        else if (act === 'add-custom') { $('add-msg').textContent = await addToCustom(w); }
         else if (act === 'edit') { row.classList.add('open'); box.hidden = !box.hidden; }
         else if (act === 'cancel') { box.hidden = true; }
         else if (act === 'save') {

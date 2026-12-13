@@ -183,3 +183,8 @@ body.light .status-tag.known { color: var(--accent); }
 /* 中文意思一律粗體：深色模式黃色、淺色模式深藍色 */
 .zh-meaning,
 .quiz-opt:not(.correct):not(.wrong) { font-weight: 700; }
+/* 單字列的「加入自選」按鈕與自選標籤靠右，後面接狀態標籤 */
+.word-row .add-custom-btn { margin-left: auto; }
+.word-row .add-custom-btn + .status-tag,
+.word-row .custom-tag + .status-tag { margin-left: 0; }
+.word-row .custom-tag { margin-right: 0; }
