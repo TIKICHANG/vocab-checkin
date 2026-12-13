@@ -55,6 +55,28 @@ GitHub 官方說明：
 同名檔案會被取代，「Commit changes」後幾分鐘網站就會更新。
 使用者的學習紀錄不受影響。
 
+## 目前的兩個網址
+
+- GitHub Pages：<https://tikichang.github.io/vocab-checkin/>（儲存庫公開）
+- Cloudflare Pages：<https://vocab-checkin-k7q2xm.pages.dev/>（沒有公開的儲存庫，比較不容易被找到）
+
+兩個網址都加了「不被搜尋引擎收錄」的設定（網頁裡的 `noindex` 標記；
+Cloudflare 另外由 `_headers` 送出 `X-Robots-Tag` 標頭）。
+注意：兩個網址是不同網站，各自的學習紀錄不互通，要搬就用「匯出／匯入備份」。
+
+## 更新 Cloudflare Pages
+
+在 `工具` 資料夾用 PowerShell 執行：
+
+```
+.\發布到Cloudflare.ps1
+```
+
+腳本只會上傳網站需要的檔案（不含 `.git`、`工具`、`README.md`），
+並自動加上防搜尋引擎的 `_headers`。第一次在新電腦使用前，先執行
+`npx --yes wrangler@4 login --device --scopes account:read user:read pages:write`
+登入 Cloudflare（畫面會給一組代碼，到瀏覽器輸入後按 Authorize）。
+
 ## 在自己電腦先試用
 
 直接雙擊 `index.html` 用瀏覽器打開即可（字庫做成 `.js` 檔，不需要伺服器）。

@@ -166,3 +166,10 @@ body.light .status-tag.known { color: var(--accent); }
 }
 
 .pager { display:flex; gap:12px; align-items:center; justify-content:center; padding:14px 0 4px; flex-wrap:wrap; }
+
+/* 自選單字：標籤與編輯表單 */
+.status-tag.custom-tag { background: var(--highlight); color: var(--text); margin-right: 6px; }
+.edit-box { margin-top: 12px; display: grid; gap: 8px; }
+.edit-box label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.edit-box input { font: inherit; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text); }

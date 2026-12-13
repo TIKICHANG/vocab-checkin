@@ -394,6 +394,7 @@ function wordRowHTML(w) {
   return `<div class="word-row" data-id="${w.id}">
     <div class="w-line"><span class="w-word">${esc(w.word)}</span>
       <span class="w-ipa">${esc(w.ipa || '查無音標')}</span>
+      ${w.custom ? '<span class="status-tag custom-tag">自選</span>' : ''}
       <span class="status-tag ${w.status}">${statusLabel(w.status)}</span></div>
     <div class="w-meta">${esc(posZh(w.pos))}・${esc(w.meaning || '查無中文意思')}・${esc(dateLabel(w.assignedDate))}</div>
     <div class="word-detail">
@@ -402,8 +403,21 @@ function wordRowHTML(w) {
         <button type="button" class="btn ghost" data-act="say-example">🔊 例句發音</button>
         <button type="button" class="btn primary" data-act="known">標記記住了</button>
         <button type="button" class="btn danger-outline" data-act="learning">標記還不熟</button>
-        ${w.source === 'custom' ? '<button type="button" class="btn ghost" data-act="delete">刪除</button>' : ''}
+        ${w.custom ? `<button type="button" class="btn ghost" data-act="edit">編輯</button>
+          <button type="button" class="btn ghost" data-act="delete">${w.source === 'custom' ? '刪除' : '移出自選'}</button>` : ''}
       </div>
+      ${w.custom ? `<div class="edit-box" hidden>
+        <label>音標<input data-f="ipa" value="${esc(w.ipa || '')}" placeholder="例如：/ɛr/"></label>
+        <label>詞性<input data-f="pos" value="${esc(w.pos || '')}" placeholder="例如：名詞"></label>
+        <label>中文意思<input data-f="meaning" value="${esc(w.meaning || '')}" placeholder="例如：空氣"></label>
+        <label>例句<input data-f="example" value="${esc(w.example || '')}" placeholder="英文例句"></label>
+        <label>例句中文<input data-f="exampleZh" value="${esc(w.exampleZh || '')}" placeholder="例句的中文翻譯"></label>
+        <div class="btn-row">
+          <button type="button" class="btn primary" data-act="save">儲存</button>
+          <button type="button" class="btn ghost" data-act="cancel">取消</button>
+        </div>
+        <p class="note edit-msg"></p>
+      </div>` : ''}
     </div>
   </div>`;
 }
@@ -432,7 +446,7 @@ function bindWordRows(container, words) {
       clearTimeout(bigTimer); row.classList.remove('active'); big.style.display = 'none';
     });
     row.addEventListener('click', e => {
-      if (e.target.closest('button') || e.target.closest('.token')) return;
+      if (e.target.closest('button') || e.target.closest('.token') || e.target.closest('.edit-box')) return;
       row.classList.toggle('open');
     });
     bindExample(row, w);
@@ -440,9 +454,20 @@ function bindWordRows(container, words) {
       e.stopPropagation();
       const act = b.dataset.act;
       try {
+        const box = row.querySelector('.edit-box');
         if (act === 'say-example') speak(w.example);
-        else if (act === 'delete') {
-          if (confirm(`刪除「${w.word}」？`)) { S = await api('/api/wordbook/delete', {id: w.id}); render(); }
+        else if (act === 'edit') { row.classList.add('open'); box.hidden = !box.hidden; }
+        else if (act === 'cancel') { box.hidden = true; }
+        else if (act === 'save') {
+          const body = {id: w.id};
+          box.querySelectorAll('[data-f]').forEach(i => { body[i.dataset.f] = i.value; });
+          const r = await api('/api/wordbook/edit', body);
+          S = r.state; render(); $('add-msg').textContent = r.message;
+        } else if (act === 'delete') {
+          const msg = w.source === 'custom'
+            ? `刪除「${w.word}」？（會從單字本整個刪除）`
+            : `把「${w.word}」移出自選？（這個字的學習紀錄會保留在單字本）`;
+          if (confirm(msg)) { S = await api('/api/wordbook/delete', {id: w.id}); render(); }
         } else { S = await api('/api/word-status', {id: w.id, status: act}); render(); }
       } catch (err) { alert(err.message); }
     }));
@@ -470,7 +495,7 @@ function renderWordbook() {
     `<button type="button" class="filter-btn ${wordbookScope === k ? 'selected' : ''}" data-scope="${k}">${esc(label)}</button>`).join('');
   $('scope-btns').querySelectorAll('.filter-btn').forEach(b =>
     b.addEventListener('click', () => { wordbookScope = b.dataset.scope; wordbookPage = 0; renderWordbook(); }));
-  const filters = [['all','全部'], ['learning','還不熟'], ['known','已記住'], ['custom','我加的']];
+  const filters = [['all','全部'], ['learning','還不熟'], ['known','已記住'], ['custom','自選']];
   $('filter-btns').innerHTML = filters.map(([k, label]) =>
     `<button type="button" class="filter-btn ${filter === k ? 'selected' : ''}" data-filter="${k}">${label}</button>`).join('');
   $('filter-btns').querySelectorAll('.filter-btn').forEach(b =>
@@ -479,7 +504,7 @@ function renderWordbook() {
   let words = wordbookScope === 'level' ? levelWords : S.words;
   if (filter === 'learning') words = words.filter(w => w.status === 'learning');
   if (filter === 'known') words = words.filter(w => w.status === 'known');
-  if (filter === 'custom') words = words.filter(w => w.source === 'custom');
+  if (filter === 'custom') words = words.filter(w => w.custom);
   if (q) words = words.filter(w => w.word.toLowerCase().includes(q)
     || (w.meaning || '').includes(q));
   const pg = paginate(words, wordbookPage); wordbookPage = pg.page;

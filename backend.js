@@ -16,6 +16,7 @@ const Backend = (() => {
     {key: 'gept_intermediate', label: '全民英檢中級', desc: 'B1・約 5,000 字'},
     {key: 'gept_high_intermediate', label: '全民英檢中高級', desc: 'B2・約 8,000 字'},
     {key: 'gept_advanced', label: '全民英檢高級', desc: 'C1・約 12,000 字（官方未公布字表）'},
+    {key: 'custom', label: '自選', desc: '自己在單字本加入的單字'},
   ];
   const LEVEL_KEYS = new Set(LEVELS.map(l => l.key));
   const DAILY_MODES = {
@@ -28,7 +29,7 @@ const Backend = (() => {
     '學校學習', '社交', '購物金錢', '家庭', '交通', '運動', '天氣', '時間'];
   const WEEKDAYS = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
   const WORD_COLS = ['id', 'word', 'ipa', 'pos', 'meaning', 'example', 'example_zh',
-    'theme', 'level', 'source', 'status', 'assigned_date', 'created_at'];
+    'theme', 'level', 'source', 'status', 'assigned_date', 'created_at', 'custom'];
   const DAY_COLS = ['day', 'level', 'count', 'theme', 'word_ids', 'checked_in',
     'quiz_score', 'quiz_total', 'regen', 'mode'];
 
@@ -79,7 +80,12 @@ const Backend = (() => {
       row.id = Number(row.id) || 0;
       row.source = row.source || 'daily';
       row.status = row.status || 'new';
+      row.custom = Number(row.custom) ? 1 : 0;
       d.words.push(row);
+    }
+    // 舊版備份沒有 custom 欄位：以前自己加的字放進自選
+    if (!(t.words || []).some(r => r && 'custom' in r)) {
+      for (const w of d.words) if (w.source === 'custom') w.custom = 1;
     }
     let maxId = 0;
     for (const w of d.words) if (w.id > maxId) maxId = w.id;
@@ -180,7 +186,11 @@ const Backend = (() => {
     const extra = Object.values(D.bank_extra).map(r => ({
       level: r.level, word: r.word, ipa: r.ipa, pos: r.pos, meaning: r.meaning,
       example: r.example, example_zh: r.example_zh, theme: r.theme, levels: [r.level]}));
-    return extra.length ? BASE_BANK.concat(extra) : BASE_BANK;
+    // 自選：單字本裡加入自選的字
+    const custom = D.words.filter(w => w.custom).map(w => ({
+      level: 'custom', word: w.word, ipa: w.ipa, pos: w.pos, meaning: w.meaning,
+      example: w.example, example_zh: w.example_zh, theme: w.theme, levels: ['custom']}));
+    return (extra.length || custom.length) ? BASE_BANK.concat(extra, custom) : BASE_BANK;
   }
   const bankForLevel = level => loadBank().filter(w => (w.levels || []).includes(level));
   function levelPreference(level, item) {
@@ -210,14 +220,24 @@ const Backend = (() => {
   let levelMapCache = null, levelMapExtraSize = -1;
   function wordLevelsMap() {
     const n = Object.keys(D.bank_extra).length;
-    if (levelMapCache && levelMapExtraSize === n) return levelMapCache;
+    if (!levelMapCache || levelMapExtraSize !== n) levelMapCache = buildLevelMap();
+    levelMapExtraSize = n;
+    // 自選會常常變動，不放進快取，這裡另外補上
+    const m = new Map(levelMapCache);
+    for (const w of D.words) {
+      if (!w.custom) continue;
+      const key = w.word.toLowerCase();
+      m.set(key, new Set([...(m.get(key) || []), 'custom']));
+    }
+    return m;
+  }
+  function buildLevelMap() {
     const m = new Map();
-    for (const item of loadBank()) {
+    for (const item of BASE_BANK.concat(Object.values(D.bank_extra).map(r => ({word: r.word, levels: [r.level]})))) {
       const key = item.word.toLowerCase();
       if (!m.has(key)) m.set(key, new Set());
       for (const lv of item.levels || [item.level || 'daily']) m.get(key).add(lv);
     }
-    levelMapCache = m; levelMapExtraSize = n;
     return m;
   }
 
@@ -259,7 +279,7 @@ const Backend = (() => {
   /* ---------------- 每日一組 ---------------- */
   function pickWords(day, level, count, regen = 0, exclude = new Set()) {
     let bank = bankForLevel(level);
-    if (!bank.length) bank = bankForLevel('daily');
+    if (!bank.length && level !== 'custom') bank = bankForLevel('daily');  // 自選沒有字就是空的
     const seen = new Set();
     for (const k of D.history) {
       const [word, lv] = k.split('\t');
@@ -297,7 +317,7 @@ const Backend = (() => {
       meaning: item.meaning ?? null, example: item.example ?? null,
       example_zh: item.example_zh ?? null, theme: item.theme ?? null,
       level: level || item.level || null, source, status: 'new',
-      assigned_date: iso(day), created_at: iso(day)};
+      assigned_date: iso(day), created_at: iso(day), custom: 0};
     D.words.push(w);
     wordIdx.set(w.word.toLowerCase(), w);
     return w.id;
@@ -388,6 +408,7 @@ const Backend = (() => {
       pos: row.pos, meaning: row.meaning, example: row.example,
       exampleZh: row.example_zh, theme: row.theme, level: row.level,
       source: row.source, status: row.status, assignedDate: row.assigned_date,
+      custom: !!row.custom,
     };
   }
 
@@ -545,23 +566,55 @@ const Backend = (() => {
         const word = String(body.word ?? '').trim();
         if (!/^[A-Za-z][A-Za-z' -]*$/.test(word)) fail('請輸入英文單字');
         const existing = wordIdx.get(word.toLowerCase());
-        if (existing) return {state: getState(today), message: `「${existing.word}」已經在單字本裡了`};
+        if (existing) {
+          let message;
+          if (existing.custom) message = `「${existing.word}」已經在自選裡了`;
+          else {
+            // 原本就在單字本（每日學過的字）：直接加入自選，學習紀錄保留
+            existing.custom = 1;
+            message = `已把「${existing.word}」加入自選（原本就在單字本，學習紀錄保留）`;
+          }
+          result = {state: getState(today), message};
+          break;
+        }
         const info = lookupOffline(word);
         const note = (!info.ipa || !info.meaning)
           ? '內建字庫查不到這個字的完整音標／意思，已先存進單字本（顯示查無）。' : null;
         const w = {id: D.nextId++, word, ipa: info.ipa ?? null, pos: info.pos ?? null,
           meaning: info.meaning ?? null, example: info.example ?? null,
           example_zh: info.exampleZh ?? null, theme: null, level: null,
-          source: 'custom', status: 'new', assigned_date: day, created_at: day};
+          source: 'custom', status: 'new', assigned_date: day, created_at: day, custom: 1};
         D.words.push(w); wordIdx.set(word.toLowerCase(), w);
         result = {state: getState(today), message: note || `已加入「${word}」`};
         break;
       }
       case '/api/wordbook/delete': {
         const id = Number(body.id);
-        const i = D.words.findIndex(x => x.id === id && x.source === 'custom');
-        if (i >= 0) { wordIdx.delete(D.words[i].word.toLowerCase()); D.words.splice(i, 1); }
+        const i = D.words.findIndex(x => x.id === id);
+        if (i < 0 || !D.words[i].custom) fail('這個字不在自選裡');
+        if (D.words[i].source === 'custom') {
+          // 自己新增的字：整個刪除
+          wordIdx.delete(D.words[i].word.toLowerCase()); D.words.splice(i, 1);
+        } else {
+          // 每日學過的字：只移出自選，學習紀錄保留
+          D.words[i].custom = 0;
+        }
         result = getState(today);
+        break;
+      }
+      case '/api/wordbook/edit': {
+        const w = D.words.find(x => x.id === Number(body.id));
+        if (!w || !w.custom) fail('只能編輯自選裡的單字');
+        const vals = {};
+        for (const [key, col] of [['ipa', 'ipa'], ['pos', 'pos'], ['meaning', 'meaning'],
+                                  ['example', 'example'], ['exampleZh', 'example_zh']]) {
+          const v = String(body[key] ?? '').trim();
+          if (v.length > 500) fail('每個欄位最多 500 個字');
+          vals[col] = v || null;
+        }
+        Object.assign(w, vals);
+        delete D.cache['lookup:' + w.word.toLowerCase()];  // 自己改過的內容優先
+        result = {state: getState(today), message: `已儲存「${w.word}」`};
         break;
       }
       case '/api/update/pack-url': {
