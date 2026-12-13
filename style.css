@@ -80,7 +80,7 @@ body.light #progress-fill { background: var(--accent); }
 .example { font-family: var(--serif); font-size: 21px; line-height: 1.55; margin: 14px 0 6px; }
 .example .token { border-bottom: 2px dotted var(--muted); cursor: pointer; border-radius: 4px; padding: 0 1px; }
 .example .token.active { background: var(--highlight); }
-.example-zh { color: var(--muted); margin: 4px 0 10px; }
+.example-zh { color: var(--zh); font-weight: 700; margin: 4px 0 10px; }  /* 例句中文：深色黃色、淺色深藍色，粗體 */
 .lookup-pill { min-height: 34px; margin: 8px 0; }
 .lookup-pill .pill { display: inline-block; background: var(--card); border: 1px solid var(--border);
   border-radius: 999px; padding: 6px 14px; font-size: 15px; }
