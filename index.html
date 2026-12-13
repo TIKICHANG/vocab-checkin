@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每天學英文單字打卡</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1 id="today-label">每天學英文單字打卡</h1>
+      <p class="theme-line">今日主題 <span class="theme-tag" id="today-theme"></span></p>
+    </div>
+    <button id="theme-toggle" class="icon-btn" type="button" title="深／淺色切換" aria-label="深／淺色切換">☀</button>
+  </header>
+
+  <nav class="nav">
+    <a href="#settings">學習設定</a>
+    <a href="#today">今日單字</a>
+    <a href="#quiz">小測驗</a>
+    <a href="#calendar">打卡月曆</a>
+    <a href="#review">複習清單</a>
+    <a href="#wordbook">單字本</a>
+    <a href="#update">更新與備份</a>
+  </nav>
+
+  <section class="card" id="settings">
+    <h2>學習設定</h2>
+    <p class="label">單字程度</p>
+    <div class="level-grid" id="level-grid"></div>
+    <p class="label">每天幾個單字</p>
+    <div class="count-row" id="count-row"></div>
+    <div class="custom-count-row">
+      <label for="custom-count">自訂數量</label>
+      <input id="custom-count" type="number" min="1" max="100" step="1"
+             inputmode="numeric" placeholder="例如：7">
+      <span class="muted">個（1–100）</span>
+      <button id="custom-count-btn" class="btn primary" type="button">設定</button>
+    </div>
+    <p class="note" id="custom-count-msg"></p>
+    <p class="label">全部複習</p>
+    <div class="review-mode-grid" id="review-mode-grid"></div>
+    <p class="note" id="mode-note"></p>
+    <p class="note">學習設定改完即時生效，會立刻換上新設定的一組單字；已標記與打卡紀錄會保留。選一般數量（3／5／8／10 或自訂）就會切回一般模式。</p>
+    <button id="regen-btn" class="btn ghost" type="button">這組不喜歡，換一組</button>
+    <p class="source-note">選字依據：國小／國中依教育部 108 課綱英語文參考字彙表（國小約 300 字、國中基本 1,200 字／參考 2,000 字）；高中依大考中心高中英文參考詞彙表（常用 4,500 字、Level 1–5）；全民英檢依 LTTC 參考字表（初級 A2 約 2,000 字、中級 B1 約 5,000 字、中高級 B2 約 8,000 字、高級 C1 約 12,000 字，官方未公布高級字表）；大學教育部無統一字表，使用學術常用字彙。</p>
+  </section>
+
+  <section class="card" id="today">
+    <div class="row-between">
+      <h2>今日單字</h2>
+      <span class="muted" id="progress-label"></span>
+    </div>
+    <p class="mode-label" id="mode-label"></p>
+    <div class="progress-bar"><div id="progress-fill"></div></div>
+    <div id="flashcard-wrap"></div>
+    <div class="speed-row">
+      <span class="muted">發音速度</span>
+      <span id="speed-btns"></span>
+    </div>
+    <div class="checkin-row">
+      <button id="checkin-btn" class="btn primary big" type="button">蓋章打卡</button>
+      <span class="muted" id="streak-label"></span>
+    </div>
+    <p class="note" id="checkin-msg"></p>
+  </section>
+
+  <section class="card" id="quiz">
+    <h2>小測驗</h2>
+    <div id="quiz-body"></div>
+  </section>
+
+  <section class="card" id="calendar">
+    <div class="row-between">
+      <h2>打卡月曆</h2>
+      <span>
+        <button id="cal-prev" class="btn ghost small" type="button">←</button>
+        <span id="cal-title" class="cal-title"></span>
+        <button id="cal-next" class="btn ghost small" type="button">→</button>
+      </span>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <p class="muted" id="cal-summary"></p>
+  </section>
+
+  <section class="card" id="review">
+    <h2>複習清單</h2>
+    <p class="muted">標記「還不熟」的單字會出現在這裡，複習完可以改標記。</p>
+    <div id="review-list"></div>
+    <div class="pager" id="review-pager"></div>
+  </section>
+
+  <section class="card" id="wordbook">
+    <h2 id="wordbook-title">單字本</h2>
+    <p class="label">想記住的單字，自己加進來</p>
+    <div class="add-row">
+      <input id="add-input" type="text" placeholder="例如：serendipity" autocomplete="off">
+      <button id="add-btn" class="btn primary" type="button">加入</button>
+    </div>
+    <p class="note">音標、意思和例句會自動幫你查好。</p>
+    <p class="note" id="add-msg"></p>
+    <div class="filter-row">
+      <span id="scope-btns"></span>
+    </div>
+    <div class="filter-row">
+      <span id="filter-btns"></span>
+      <input id="search-input" type="search" placeholder="搜尋單字或意思">
+    </div>
+    <div id="wordbook-list"></div>
+    <div class="pager" id="wordbook-pager"></div>
+  </section>
+
+  <section class="card" id="update">
+    <h2>更新與備份</h2>
+    <p class="muted">可以在這裡匯入新的單字包擴充字庫，或備份自己的學習紀錄。單字包是 JSON 檔案，格式見 README。</p>
+    <div class="update-block">
+      <h3>單字包更新</h3>
+      <div class="add-row">
+        <input id="pack-url" type="url" placeholder="單字包 JSON 網址（https://…）">
+        <button id="pack-url-btn" class="btn primary" type="button">下載匯入</button>
+      </div>
+      <div class="add-row">
+        <label class="btn ghost file-label">選擇本機單字包檔案
+          <input id="pack-file" type="file" accept=".json,application/json" hidden>
+        </label>
+      </div>
+      <p class="muted" id="bank-counts"></p>
+    </div>
+    <div class="update-block">
+      <h3>資料備份</h3>
+      <p class="muted">打卡、單字本、標記與設定都存在<strong>這台裝置的這個瀏覽器</strong>裡，每個人各自一份，別人看不到。換手機／電腦或換瀏覽器時，先在這裡匯出備份，再到新裝置匯入。清除瀏覽器資料會把紀錄一起清掉，建議定期匯出備份。Python 本機版匯出的備份也可以直接匯入。</p>
+      <button id="export-btn" class="btn ghost" type="button">匯出備份（JSON）</button>
+      <label class="btn ghost file-label">匯入備份
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+      </label>
+    </div>
+    <p class="note" id="update-msg"></p>
+  </section>
+
+  <footer class="muted center">每天學英文單字打卡・網頁版（資料存在你自己的瀏覽器）</footer>
+</main>
+<div id="bigcard" aria-hidden="true">
+  <div class="big-word"></div>
+  <div class="big-ipa"></div>
+  <div class="big-meaning"></div>
+</div>
+<script src="data/words.js"></script>
+<script src="data/lexicon.js"></script>
+<script src="backend.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
