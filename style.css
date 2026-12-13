@@ -188,3 +188,5 @@ body.light .status-tag.known { color: var(--accent); }
 .word-row .add-custom-btn + .status-tag,
 .word-row .custom-tag + .status-tag { margin-left: 0; }
 .word-row .custom-tag { margin-right: 0; }
+/* 精確／模糊搜尋按鈕：放在程度按鈕那一行的右邊，正好在搜尋框上方 */
+#search-type-btns { margin-left: auto; display: inline-flex; gap: 8px; }

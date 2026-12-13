@@ -508,7 +508,7 @@ function renderReview() {
   renderPager($('review-pager'), words.length, pg.page, pg.pages,
     p => { reviewPage = p; renderReview(); });
 }
-let searchExact = false;   // 按 Enter 後只找完全相同的字；再打字就回到一般（模糊）搜尋
+let searchExact = true;    // 搜尋框上方的按鈕切換：true＝精確搜尋（預設），false＝模糊搜尋
 function renderWordbook() {
   const lv = S.settings.level;
   const lvLabel = (S.levels.find(l => l.key === lv) || {}).label || '';
@@ -532,7 +532,7 @@ function renderWordbook() {
   if (filter === 'known') words = words.filter(w => w.status === 'known');
   if (filter === 'custom') words = words.filter(w => w.custom);
   if (q && searchExact) {
-    // 精確搜尋（按 Enter）：英文要整個字相同；中文要和某一個意思完全相同
+    // 精確搜尋：英文要整個字相同；中文要和某一個意思完全相同
     words = words.filter(w => w.word.toLowerCase() === q
       || (w.meaning || '').split(/[；;，,、／/：:\s]+/).some(m =>
            m.replace(/[（(][^）)]*[）)]/g, '').trim() === q || m.trim() === q));
@@ -541,8 +541,9 @@ function renderWordbook() {
       || (w.meaning || '').includes(q));
   }
   $('search-mode').textContent = !q ? ''
-    : searchExact ? `精確搜尋「${q}」：找到 ${words.length} 個（再打字或清空就回到一般搜尋）`
-    : `一般搜尋「${q}」：找到 ${words.length} 個（按 Enter 只找完全相同的字）`;
+    : `${searchExact ? '精確' : '模糊'}搜尋「${q}」：找到 ${words.length} 個`;
+  $('search-type-btns').querySelectorAll('[data-stype]').forEach(b =>
+    b.classList.toggle('selected', (b.dataset.stype === 'exact') === searchExact));
   const pg = paginate(words, wordbookPage); wordbookPage = pg.page;
   $('wordbook-list').innerHTML = words.length
     ? pg.slice.map(w => wordRowHTML(w)).join('')
@@ -596,12 +597,10 @@ async function addWord() {
 }
 $('add-btn').addEventListener('click', addWord);
 $('add-input').addEventListener('keydown', e => { if (e.key === 'Enter') addWord(); });
-$('search-input').addEventListener('input', () => { searchExact = false; wordbookPage = 0; renderWordbook(); });
-$('search-input').addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || e.isComposing) return;   // 中文輸入法選字時的 Enter 不算
-  e.preventDefault();
-  searchExact = true; wordbookPage = 0; renderWordbook();
-});
+$('search-input').addEventListener('input', () => { wordbookPage = 0; renderWordbook(); });
+$('search-type-btns').querySelectorAll('[data-stype]').forEach(b => b.addEventListener('click', () => {
+  searchExact = b.dataset.stype === 'exact'; wordbookPage = 0; renderWordbook();
+}));
 
 $('export-btn').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(Backend.exportData(), null, 1)],

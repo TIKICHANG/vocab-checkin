@@ -106,10 +106,14 @@
     <p class="note" id="add-msg"></p>
     <div class="filter-row">
       <span id="scope-btns"></span>
+      <span id="search-type-btns">
+        <button type="button" class="filter-btn selected" data-stype="exact">精確搜尋</button>
+        <button type="button" class="filter-btn" data-stype="fuzzy">模糊搜尋</button>
+      </span>
     </div>
     <div class="filter-row">
       <span id="filter-btns"></span>
-      <input id="search-input" type="search" placeholder="搜尋單字或意思（按 Enter 精確搜尋）">
+      <input id="search-input" type="search" placeholder="搜尋單字或意思">
     </div>
     <p class="note" id="search-mode"></p>
     <div id="wordbook-list"></div>
