@@ -408,11 +408,14 @@ function renderCalendar() {
 
 /* ---------------- 單字列（複習＋單字本共用） ---------------- */
 let bigTimer = null;
-function wordRowHTML(w) {
+/* inReview：複習清單裡一律顯示「＋ 加入自選」按鈕（不顯示自選標籤） */
+function wordRowHTML(w, inReview) {
   return `<div class="word-row" data-id="${w.id}">
     <div class="w-line"><span class="w-word">${esc(w.word)}</span>
       <span class="w-ipa">${esc(w.ipa || '查無音標')}</span>
-      ${w.custom ? '<span class="status-tag custom-tag">自選</span>' : customBtnHTML(w, true)}
+      ${inReview
+        ? `<button type="button" class="btn ghost small add-custom-btn" data-act="add-custom">＋ 加入自選</button>`
+        : (w.custom ? '<span class="status-tag custom-tag">自選</span>' : customBtnHTML(w, true))}
       <span class="status-tag ${w.status}">${statusLabel(w.status)}</span></div>
     <div class="w-meta">${esc(posZh(w.pos))}・<span class="zh-meaning">${esc(w.meaning || '查無中文意思')}</span>・${esc(dateLabel(w.assignedDate))}</div>
     <div class="word-detail">
@@ -474,7 +477,10 @@ function bindWordRows(container, words) {
       try {
         const box = row.querySelector('.edit-box');
         if (act === 'say-example') speak(w.example);
-        else if (act === 'add-custom') { $('add-msg').textContent = await addToCustom(w); }
+        else if (act === 'add-custom') {
+          const msgId = container.id === 'review-list' ? 'review-msg' : 'add-msg';
+          const m = await addToCustom(w); $(msgId).textContent = m;
+        }
         else if (act === 'edit') { row.classList.add('open'); box.hidden = !box.hidden; }
         else if (act === 'cancel') { box.hidden = true; }
         else if (act === 'save') {
@@ -496,7 +502,7 @@ function renderReview() {
   const words = S.words.filter(w => w.status === 'learning');
   const pg = paginate(words, reviewPage); reviewPage = pg.page;
   $('review-list').innerHTML = words.length
-    ? pg.slice.map(wordRowHTML).join('')
+    ? pg.slice.map(w => wordRowHTML(w, true)).join('')
     : '<p class="muted">目前沒有還不熟的單字。</p>';
   bindWordRows($('review-list'), pg.slice);
   renderPager($('review-pager'), words.length, pg.page, pg.pages,
@@ -528,7 +534,7 @@ function renderWordbook() {
     || (w.meaning || '').includes(q));
   const pg = paginate(words, wordbookPage); wordbookPage = pg.page;
   $('wordbook-list').innerHTML = words.length
-    ? pg.slice.map(wordRowHTML).join('')
+    ? pg.slice.map(w => wordRowHTML(w)).join('')
     : '<p class="muted">沒有符合的單字。</p>';
   bindWordRows($('wordbook-list'), pg.slice);
   renderPager($('wordbook-pager'), words.length, pg.page, pg.pages,
